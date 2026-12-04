@@ -1,0 +1,145 @@
+<%#
+ Nebula Cyberpunk Theme for OpenWrt 22.03 LuCI
+ Based on LuCI bootstrap header contract (Apache 2.0)
+-%>
+<%
+	local sys  = require "luci.sys"
+	local util = require "luci.util"
+	local http = require "luci.http"
+	local disp = require "luci.dispatcher"
+	local ver  = require "luci.version"
+
+	local boardinfo = util.ubus("system", "board") or {}
+	local node = disp.context.dispatched
+	local brand_name = boardinfo.hostname or "OpenWrt"
+	local host_label = http.getenv("HTTP_HOST") or "192.168.0.2"
+
+	http.prepare_content("text/html")
+-%>
+<!DOCTYPE html>
+<html lang="<%=luci.i18n.context.lang%>" data-darkmode="true" data-accent="cyber" data-fx="overdrive">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title><%=striptags(brand_name .. ((node and node.title) and ' - ' .. translate(node.title) or ''))%> - LuCI</title>
+	<link rel="icon" type="image/svg+xml" href="<%=media%>/favicon.svg">
+	<script type="text/javascript">
+		(function() {
+			try {
+				var r = document.documentElement;
+				var accent = localStorage.getItem('nebula-accent');
+				var fx = localStorage.getItem('nebula-fx');
+				var sb = localStorage.getItem('nebula-sidebar');
+				if (accent && /^(cyber|voltage|matrix|plasma)$/.test(accent)) r.setAttribute('data-accent', accent);
+				if (fx && /^(overdrive|standard|stealth)$/.test(fx)) r.setAttribute('data-fx', fx);
+				if (sb === 'collapsed') r.classList.add('nb-sidebar-collapsed');
+			} catch (e) {}
+		})();
+	</script>
+	<link rel="stylesheet" href="<%=resource%>/../bootstrap/cascade.css?v=<%=ver.luciversion%>">
+	<link rel="stylesheet" href="<%=media%>/css/nebula.css?v=2.0.0">
+	<% if node and node.css then %>
+		<link rel="stylesheet" href="<%=resource%>/<%=node.css%>">
+	<% end -%>
+	<% if css then %>
+		<style title="text/css"><%= css %></style>
+	<% end -%>
+	<script src="<%=url('admin/translations', luci.i18n.context.lang)%>?v=<%=ver.luciversion%>"></script>
+	<script src="<%=resource%>/cbi.js?v=<%=ver.luciversion%>"></script>
+</head>
+<body class="lang_<%=luci.i18n.context.lang%> <% if node then %><%= striptags(node.title) %><% end %> <% if disp.context.authsession then %>logged-in<% end %>" data-page="<%= pcdata(table.concat(disp.context.requestpath, "-")) %>">
+<% if not blank_page then %>
+	<div class="nb-atmosphere" aria-hidden="true"></div>
+	<canvas id="nb-bg-canvas" aria-hidden="true"></canvas>
+	<div class="nb-floor-wrap" aria-hidden="true"><div class="nb-floor-grid"></div></div>
+	<div class="nb-crt" aria-hidden="true"></div>
+	<div class="nb-laser" aria-hidden="true"></div>
+
+	<div id="nb-shell">
+		<aside class="nb-sidebar" id="nb-sidebar">
+			<a class="nb-brand" href="<%=url()%>">
+				<span class="nb-brand-hex">
+					<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+						<circle cx="12" cy="12" r="3"></circle>
+					</svg>
+				</span>
+				<span class="nb-brand-meta">
+					<span class="nb-brand-title nb-glitch" data-text="NEBULA // <%=pcdata(brand_name)%>">NEBULA // <%=pcdata(brand_name)%></span>
+					<span class="nb-brand-sub"><%=pcdata(ver.distversion or "OpenWrt 22.03")%></span>
+				</span>
+			</a>
+
+			<nav class="nb-nav" id="mainmenu" style="display:none"></nav>
+
+			<div class="nb-sidebar-footer">
+				<span class="nb-sidebar-foot-text">NODE // <%=pcdata(host_label)%></span>
+				<span class="nb-led" title="Router Online"></span>
+			</div>
+		</aside>
+
+		<div class="nb-mobile-mask" id="nb-mobile-mask"></div>
+
+		<div class="nb-main">
+			<header class="nb-topbar">
+				<div class="nb-topbar-left">
+					<button type="button" class="nb-icon-btn" id="nb-sidebar-toggle" title="折叠 / 展开菜单" aria-label="Toggle Menu">
+						<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+							<line x1="3" y1="6" x2="21" y2="6"></line>
+							<line x1="3" y1="12" x2="15" y2="12"></line>
+							<line x1="3" y1="18" x2="21" y2="18"></line>
+						</svg>
+					</button>
+					<div class="nb-breadcrumb" id="nb-breadcrumb">
+						<span class="current"><%=pcdata((node and node.title) and translate(node.title) or brand_name)%></span>
+					</div>
+				</div>
+
+				<div class="nb-topbar-right">
+					<div id="indicators" class="nb-indicators"></div>
+
+					<div class="nb-fx-switcher" title="切换赛博特效强度">
+						<button type="button" class="nb-fx-btn" data-fx-val="overdrive">OVERDRIVE</button>
+						<button type="button" class="nb-fx-btn" data-fx-val="standard">STANDARD</button>
+						<button type="button" class="nb-fx-btn" data-fx-val="stealth">STEALTH</button>
+					</div>
+
+					<div class="nb-accent-switcher" title="切换赛博双色调色盘">
+						<button type="button" class="nb-accent-dot" data-color="cyber" aria-label="Cyber Cyan Magenta"></button>
+						<button type="button" class="nb-accent-dot" data-color="voltage" aria-label="Voltage Yellow Cyan"></button>
+						<button type="button" class="nb-accent-dot" data-color="matrix" aria-label="Matrix Green Cyan"></button>
+						<button type="button" class="nb-accent-dot" data-color="plasma" aria-label="Plasma Purple Pink"></button>
+					</div>
+				</div>
+			</header>
+
+			<div id="maincontent" class="nb-content">
+				<%- if luci.sys.process.info("uid") == 0 and luci.sys.user.getuser("root") and not luci.sys.user.getpasswd("root") then -%>
+					<div class="alert-message warning">
+						<h4><%:No password set!%></h4>
+						<p><%:There is no password set on this router. Please configure a root password to protect the web interface.%></p>
+						<% if disp.lookup("admin/system/admin") then %>
+							<div class="right"><a class="btn" href="<%=url("admin/system/admin")%>"><%:Go to password configuration...%></a></div>
+						<% end %>
+					</div>
+				<%- end -%>
+
+				<%- if boardinfo.rootfs_type == "initramfs" then -%>
+					<div class="alert-message warning">
+						<h4><%:System running in recovery (initramfs) mode.%></h4>
+						<p><%:No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade%></p>
+						<% if disp.lookup("admin/system/flash") then %>
+							<div class="right"><a class="btn" href="<%=url("admin/system/flash")%>"><%:Go to firmware upgrade...%></a></div>
+						<% end %>
+					</div>
+				<%- end -%>
+
+				<noscript>
+					<div class="alert-message warning">
+						<h4><%:JavaScript required!%></h4>
+						<p><%:You must enable JavaScript in your browser or LuCI will not work properly.%></p>
+					</div>
+				</noscript>
+
+				<div id="tabmenu" style="display:none"></div>
+<% end %>

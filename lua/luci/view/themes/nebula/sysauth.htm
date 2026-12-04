@@ -1,0 +1,112 @@
+<%#
+ Nebula Cyberpunk Theme for OpenWrt 22.03 LuCI
+ Standalone Login Template
+-%>
+<%
+	local util = require "luci.util"
+	local http = require "luci.http"
+	local ver  = require "luci.version"
+
+	local boardinfo = util.ubus("system", "board") or {}
+	local hostname = boardinfo.hostname or "OpenWrt"
+	local host_label = http.getenv("HTTP_HOST") or "192.168.0.2"
+
+	http.prepare_content("text/html")
+-%>
+<!DOCTYPE html>
+<html lang="<%=luci.i18n.context.lang%>" data-darkmode="true" data-accent="cyber" data-fx="overdrive">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title><%=striptags(hostname)%> - <%:Authorization Required%> - LuCI</title>
+	<link rel="icon" type="image/svg+xml" href="<%=media%>/favicon.svg">
+	<script type="text/javascript">
+		(function() {
+			try {
+				var r = document.documentElement;
+				var accent = localStorage.getItem('nebula-accent');
+				var fx = localStorage.getItem('nebula-fx');
+				if (accent && /^(cyber|voltage|matrix|plasma)$/.test(accent)) r.setAttribute('data-accent', accent);
+				if (fx && /^(overdrive|standard|stealth)$/.test(fx)) r.setAttribute('data-fx', fx);
+			} catch (e) {}
+		})();
+	</script>
+	<link rel="stylesheet" href="<%=media%>/css/nebula.css?v=2.0.0">
+</head>
+<body class="nb-login-body">
+	<div class="nb-atmosphere" aria-hidden="true"></div>
+	<div class="nb-floor-wrap" aria-hidden="true"><div class="nb-floor-grid"></div></div>
+	<div class="nb-crt" aria-hidden="true"></div>
+	<div class="nb-laser" aria-hidden="true"></div>
+	<canvas id="nb-login-canvas" aria-hidden="true"></canvas>
+
+	<main class="nb-login-stage">
+		<div class="nb-login-wrap">
+			<div class="nb-login-pod">
+				<span class="nb-hud-bracket tl"></span>
+				<span class="nb-hud-bracket tr"></span>
+				<span class="nb-hud-bracket bl"></span>
+				<span class="nb-hud-bracket br"></span>
+
+				<div class="nb-login-header">
+					<div class="nb-reactor-core">
+						<div class="nb-reactor-ring"></div>
+						<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+							<circle cx="12" cy="12" r="3"></circle>
+							<line x1="12" y1="2" x2="12" y2="9"></line>
+							<line x1="12" y1="15" x2="12" y2="22"></line>
+						</svg>
+					</div>
+					<h1 class="nb-login-title nb-glitch" data-text="NEBULA // <%=pcdata(hostname)%>">NEBULA // <%=pcdata(hostname)%></h1>
+					<div class="nb-login-subtitle">
+						<span class="nb-led"></span>
+						<span><%=pcdata(host_label)%> · <%=pcdata(ver.distversion or "OpenWrt 22.03")%></span>
+					</div>
+				</div>
+
+				<form class="nb-login-form" method="post" action="<%=pcdata(http.getenv("REQUEST_URI") or "")%>">
+					<%- if fuser then -%>
+						<div class="nb-login-error"><%:Invalid username and/or password! Please try again.%></div>
+					<%- end -%>
+
+					<div class="nb-form-group">
+						<label class="nb-form-label" for="luci_username">USERNAME // 用户名</label>
+						<input class="nb-input" id="luci_username" name="luci_username" type="text" autocomplete="username" value="<%=pcdata(duser or "root")%>">
+					</div>
+
+					<div class="nb-form-group">
+						<label class="nb-form-label" for="luci_password">PASSWORD // 密码</label>
+						<input class="nb-input" id="luci_password" name="luci_password" type="password" autocomplete="current-password" autofocus>
+					</div>
+
+					<button type="submit" class="nb-btn-neon">
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+							<polyline points="10 17 15 12 10 7"></polyline>
+							<line x1="15" y1="12" x2="3" y2="12"></line>
+						</svg>
+						<span>登录 // LOGIN</span>
+					</button>
+				</form>
+
+				<div class="nb-login-footer">
+					<span>x86_64 · OpenWrt LuCI</span>
+					<div class="nb-accent-switcher" title="切换赛博双色调色盘">
+						<button type="button" class="nb-accent-dot" data-color="cyber" aria-label="Cyber Cyan Magenta"></button>
+						<button type="button" class="nb-accent-dot" data-color="voltage" aria-label="Voltage Yellow Cyan"></button>
+						<button type="button" class="nb-accent-dot" data-color="matrix" aria-label="Matrix Green Cyan"></button>
+						<button type="button" class="nb-accent-dot" data-color="plasma" aria-label="Plasma Purple Pink"></button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<script type="text/javascript">
+		var pw = document.getElementsByName('luci_password')[0];
+		if (pw) pw.focus();
+	</script>
+	<script type="text/javascript" src="<%=media%>/js/nebula.js?v=2.0.0"></script>
+</body>
+</html>
