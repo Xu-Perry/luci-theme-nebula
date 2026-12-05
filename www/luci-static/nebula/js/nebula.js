@@ -106,6 +106,81 @@
 		setTimeout(function() { mo.disconnect(); }, 5000);
 	}
 
+	/* Floating Cyberpunk Toast Host for ui.addNotification & Apply Modal Burst */
+	var mainContent = document.getElementById('maincontent');
+	if (mainContent && typeof MutationObserver !== 'undefined') {
+		var toastHost = null;
+		var ensureToastHost = function() {
+			if (!toastHost) {
+				toastHost = document.getElementById('nb-toast-host');
+				if (!toastHost) {
+					toastHost = document.createElement('div');
+					toastHost.id = 'nb-toast-host';
+					toastHost.setAttribute('aria-live', 'polite');
+					document.body.appendChild(toastHost);
+				}
+			}
+			return toastHost;
+		};
+
+		var hoistToast = function(node) {
+			if (node && node.nodeType === 1 && node.classList.contains('alert-message') && node.classList.contains('fade-in')) {
+				ensureToastHost().appendChild(node);
+			}
+		};
+
+		var initialToasts = mainContent.querySelectorAll(':scope > .alert-message.fade-in');
+		for (var tIdx = 0; tIdx < initialToasts.length; tIdx++) {
+			hoistToast(initialToasts[tIdx]);
+		}
+
+		var toastMo = new MutationObserver(function(mutations) {
+			for (var m = 0; m < mutations.length; m++) {
+				var added = mutations[m].addedNodes;
+				for (var a = 0; a < added.length; a++) {
+					hoistToast(added[a]);
+				}
+			}
+		});
+		toastMo.observe(mainContent, { childList: true });
+	}
+
+	if (typeof MutationObserver !== 'undefined') {
+		var wasSpinning = false;
+		var attachModalObserver = function(overlay) {
+			if (!overlay || overlay.dataset.nbObserved) return;
+			overlay.dataset.nbObserved = '1';
+			var modalMo = new MutationObserver(function() {
+				var dlg = overlay.firstElementChild;
+				if (!dlg) return;
+				var isAlert = dlg.classList.contains('alert-message');
+				var isSpinning = dlg.classList.contains('spinning');
+				if (isAlert && wasSpinning && !isSpinning) {
+					dlg.classList.remove('nb-applied-burst');
+					requestAnimationFrame(function() {
+						dlg.classList.add('nb-applied-burst');
+					});
+				}
+				wasSpinning = isAlert && isSpinning;
+			});
+			modalMo.observe(overlay, { subtree: true, attributes: true, attributeFilter: ['class'] });
+		};
+
+		var existingOverlay = document.getElementById('modal_overlay');
+		if (existingOverlay) {
+			attachModalObserver(existingOverlay);
+		} else if (document.body) {
+			var bodyMo = new MutationObserver(function() {
+				var ov = document.getElementById('modal_overlay');
+				if (ov) {
+					attachModalObserver(ov);
+					bodyMo.disconnect();
+				}
+			});
+			bodyMo.observe(document.body, { childList: true });
+		}
+	}
+
 	/* Canvas 1: Console Ambient Data Rain + Floating Cyber Nodes */
 	var bgCanvas = document.getElementById('nb-bg-canvas');
 	var bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
